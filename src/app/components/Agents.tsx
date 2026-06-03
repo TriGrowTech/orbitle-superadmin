@@ -1,6 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Search, LogIn } from "lucide-react";
+import { Search, LogIn, Loader2 } from "lucide-react";
+import { saFetch } from "../api";
+
+export interface Agent {
+  id: string;
+  name: string;
+  email: string;
+  subdomain: string;
+  status: "Trial" | "Paid" | "Expired";
+  trialEnd: string;
+  joined: string;
+}
 
 export function Agents() {
   const navigate = useNavigate();
@@ -9,16 +20,30 @@ export function Agents() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
-  const allAgents = [
-    { id: 1, name: "Rahul Travels", email: "rahul@example.com", subdomain: "rahultravels", status: "Trial", trialEnd: "May 5, 2026", joined: "Apr 20, 2026" },
-    { id: 2, name: "Mumbai Tours Co", email: "contact@mumbai.com", subdomain: "mumbaitours", status: "Paid", trialEnd: "-", joined: "Mar 15, 2026" },
-    { id: 3, name: "Kerala Holidays", email: "info@kerala.com", subdomain: "keralaholidays", status: "Paid", trialEnd: "-", joined: "Feb 10, 2026" },
-    { id: 4, name: "Delhi Explorers", email: "delhi@example.com", subdomain: "delhiexp", status: "Trial", trialEnd: "May 2, 2026", joined: "Apr 18, 2026" },
-    { id: 5, name: "Goa Adventures", email: "goa@example.com", subdomain: "goaadv", status: "Expired", trialEnd: "Apr 25, 2026", joined: "Apr 11, 2026" },
-    { id: 6, name: "Jaipur Tours", email: "jaipur@example.com", subdomain: "jaipurtours", status: "Paid", trialEnd: "-", joined: "Jan 5, 2026" },
-    { id: 7, name: "Chennai Trips", email: "chennai@example.com", subdomain: "chennaitrips", status: "Trial", trialEnd: "May 8, 2026", joined: "Apr 24, 2026" },
-    { id: 8, name: "Bangalore Trips", email: "blr@example.com", subdomain: "blrtrips", status: "Paid", trialEnd: "-", joined: "Dec 20, 2025" },
-  ];
+  const [allAgents, setAllAgents] = useState<Agent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    loadAgents();
+  }, []);
+
+  async function loadAgents() {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await saFetch("/api/sa/agents");
+      if (res.success) {
+        setAllAgents(res.data);
+      } else {
+        setError(res.message || "Failed to load agents");
+      }
+    } catch (err: any) {
+      setError(err.message || "An error occurred while fetching agents");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const filteredAgents = allAgents
     .filter(agent => {
@@ -102,40 +127,63 @@ export function Agents() {
             </tr>
           </thead>
           <tbody>
-            {agents.map((agent, idx) => (
-              <tr key={agent.id} className={idx % 2 === 1 ? 'bg-[#f0f4fa]' : ''}>
-                <td className="px-4 py-3 text-[#1e293b]" style={{ fontSize: '14px', fontWeight: 500 }}>{agent.name}</td>
-                <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.email}</td>
-                <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.subdomain}.orbitle.com</td>
-                <td className="px-4 py-3">
-                  <span className={`inline-block px-2.5 py-1 rounded-full ${getStatusColor(agent.status)}`} style={{ fontSize: '12px', fontWeight: 500 }}>
-                    {agent.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.trialEnd}</td>
-                <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.joined}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => navigate(`/agents/${agent.id}`)}
-                      className="px-3 py-1.5 bg-[#2563eb] text-white rounded hover:bg-[#1d4ed8] transition-colors"
-                      style={{ fontSize: '13px' }}
-                    >
-                      View
-                    </button>
-                    <button
-                      onClick={() => handleLoginAsAgent(agent.subdomain)}
-                      className="px-3 py-1.5 border border-[#2563eb] text-[#2563eb] rounded hover:bg-[#eff6ff] transition-colors flex items-center gap-1"
-                      style={{ fontSize: '13px' }}
-                      title="Login as agent for error resolution"
-                    >
-                      <LogIn size={14} />
-                      Login
-                    </button>
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-[#64748b]">
+                  <div className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#2563eb]" />
+                    <span>Loading agents...</span>
                   </div>
                 </td>
               </tr>
-            ))}
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-red-500 font-medium">
+                  {error}
+                </td>
+              </tr>
+            ) : agents.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-[#64748b]">
+                  No agents found.
+                </td>
+              </tr>
+            ) : (
+              agents.map((agent, idx) => (
+                <tr key={agent.id} className={idx % 2 === 1 ? 'bg-[#f0f4fa]' : ''}>
+                  <td className="px-4 py-3 text-[#1e293b]" style={{ fontSize: '14px', fontWeight: 500 }}>{agent.name}</td>
+                  <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.email}</td>
+                  <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.subdomain}.orbitle.com</td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-block px-2.5 py-1 rounded-full ${getStatusColor(agent.status)}`} style={{ fontSize: '12px', fontWeight: 500 }}>
+                      {agent.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.trialEnd}</td>
+                  <td className="px-4 py-3 text-[#64748b]" style={{ fontSize: '13px' }}>{agent.joined}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => navigate(`/agents/${agent.id}`)}
+                        className="px-3 py-1.5 bg-[#2563eb] text-white rounded hover:bg-[#1d4ed8] transition-colors"
+                        style={{ fontSize: '13px' }}
+                      >
+                        View
+                      </button>
+                      <button
+                        onClick={() => handleLoginAsAgent(agent.subdomain)}
+                        className="px-3 py-1.5 border border-[#2563eb] text-[#2563eb] rounded hover:bg-[#eff6ff] transition-colors flex items-center gap-1"
+                        style={{ fontSize: '13px' }}
+                        title="Login as agent for error resolution"
+                      >
+                        <LogIn size={14} />
+                        Login
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

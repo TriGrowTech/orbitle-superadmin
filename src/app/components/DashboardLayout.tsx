@@ -15,10 +15,20 @@ import {
 
 import logoImg from "../../imports/orbitle-logo.png";
 
+import { useEffect } from "react";
+
 export function DashboardLayout() {
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const key = localStorage.getItem("sa_key");
+    if (!key) {
+      navigate("/login");
+    }
+  }, [navigate]);
+
   const handleLogout = () => {
+    localStorage.removeItem("sa_key");
     navigate("/login");
   };
 

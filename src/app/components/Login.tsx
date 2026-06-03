@@ -7,10 +7,17 @@ export function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate("/");
+    setError("");
+    if (email === "admin@orbitle.com" && password === "orbitle-superadmin-2026") {
+      localStorage.setItem("sa_key", password);
+      navigate("/");
+    } else {
+      setError("Invalid email or password. Use admin@orbitle.com / orbitle-superadmin-2026");
+    }
   };
 
   return (
@@ -27,6 +34,12 @@ export function Login() {
           </div>
           <p className="text-[#64748b]" style={{ fontSize: '14px' }}>SuperAdmin Panel</p>
         </div>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100">
+            {error}
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
